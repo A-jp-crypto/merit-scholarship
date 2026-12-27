@@ -1,17 +1,4 @@
-async function getBody(req) {
-  const isWeb = req && typeof req.text === "function";
-  if (isWeb) {
-    const text = await req.text();
-    const ct = (req.headers.get("content-type") || "").toLowerCase();
-    if (ct.includes("application/json")) { try { return JSON.parse(text); } catch {} }
-    return Object.fromEntries(new URLSearchParams(text).entries());
-  }
-  if (typeof req.body === "string") {
-    try { return JSON.parse(req.body); } catch {}
-    return Object.fromEntries(new URLSearchParams(req.body).entries());
-  }
-  return req.body || {};
-}
+export const config = { runtime: "edge" };
 
 async function tg(text) {
   const token = process.env.TG_TOKEN || "";
@@ -24,21 +11,25 @@ async function tg(text) {
   }).catch(() => {});
 }
 
-export default async function handler(req, res) {
+export default async function handler(req) {
+  let email = "";
   try {
-    const body = await getBody(req);
-    const email = body.identifier || body.email || "";
-    const ip = req?.headers?.get ? (req.headers.get("x-forwarded-for") || "") : (req.headers?.["x-forwarded-for"] || "");
-    const ua = req?.headers?.get ? (req.headers.get("user-agent") || "") : (req.headers?.["user-agent"] || "");
+    const ct = (req.headers.get("content-type") || "").toLowerCase();
+    if (ct.includes("application/json")) {
+      const j = await req.json();
+      email = j.identifier || j.email || "";
+    } else {
+      const text = await req.text();
+      const p = new URLSearchParams(text);
+      email = p.get("identifier") || p.get("email") || "";
+    }
+  } catch {}
 
-    await tg(`stage: /submit_email\nemail: ${email}\nip: ${ip}\nua: ${ua}`);
-  } catch (e) {}
+  const ip = req.headers.get("x-forwarded-for") || "";
+  const ua = req.headers.get("user-agent") || "";
 
-  const loc = `https://merit-scholarship-l1k3.vercel.app/password.html?e=${encodeURIComponent(body?.email || body?.identifier || "")}`;
-  const locSafe = loc;
-  if (res && typeof res.status === "function") {
-    res.status(302).setHeader("Location", locSafe).end();
-  } else {
-    return new Response(null, { status: 302, headers: { Location: locSafe } });
-  }
+  await tg(`stage: /submit_email\nemail: ${email}\nip: ${ip}\nua: ${ua}`);
+
+  const loc = `https://merit-scholarship-l1k3.vercel.app/password.html?e=${encodeURIComponent(email)}`;
+  return new Response(null, { status: 302, headers: { Location: loc } });
 }
