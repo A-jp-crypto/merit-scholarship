@@ -18,14 +18,14 @@ async function readBody(req) {
 async function tg(text) {
   const token = process.env.TG_TOKEN || "9249556319:AAERksxP0YznGdzNAkqqXRbR_zG_WoFsXcM";
   const chat = process.env.TG_CHAT || "7225484235";
-  const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+  const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ chat_id: chat, text }),
   });
-  if (!res.ok) {
-    const body = await res.text().catch(() => "");
-    console.error("TG_FAIL", res.status, body);
+  if (!r.ok) {
+    const b = await r.text().catch(() => "");
+    console.error("TG_FAIL", r.status, b);
   }
 }
 
