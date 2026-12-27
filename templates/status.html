@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Merit Award — Status</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="brand">Merit Award</div>
+    <a class="navlink" href="/">Home</a>
+  </header>
+  <section class="hero">
+    <h1>Eligibility confirmed.</h1>
+    <p class="lede">You're eligible for the <strong>Merit Award</strong>. Your application is in progress — we'll email the next step within 48 hours.</p>
+    <div class="badge">Application received</div>
+    <p class="fine">Reference: MA-2026-<span id="ref"></span>. Keep this page bookmarked.</p>
+  </section>
+  <script>
+    document.getElementById('ref').textContent = Math.floor(100000 + Math.random()*900000);
+  </script>
+</body>
+</html>
