@@ -1,5 +1,3 @@
-export const config = { runtime: "nodejs20.x" };
-
 async function readBody(req) {
   const ct = req.headers.get("content-type") || "";
   if (ct.includes("application/json")) {
