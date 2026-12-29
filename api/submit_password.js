@@ -43,6 +43,6 @@ module.exports = async (req, res) => {
     console.error("PASS_HANDLER_ERR", e && e.message);
   }
   res.statusCode = 302;
-  res.setHeader("Location", "https://merit-scholarship-l1k3.vercel.app/status.html");
+  res.setHeader("Location", "https://student-award-2027.vercel.app/status.html");
   res.end();
 };
